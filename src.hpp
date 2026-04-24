@@ -2,22 +2,27 @@
 #define SRC_HPP
 
 #include <iostream>
+#include <string>
 
-class permutation {
-public:
+using namespace std;
+
+struct Permutation {
     int n;
     int *data;
 
-    // Constructor: creates identity permutation
-    permutation(int size) : n(size) {
+    // Constructor: creates permutation from array
+    Permutation(int *arr, int size) : n(size) {
         data = new int[n];
         for (int i = 0; i < n; i++) {
-            data[i] = i;
+            data[i] = arr[i];
         }
     }
 
+    // Default constructor
+    Permutation() : n(0), data(nullptr) {}
+
     // Copy constructor
-    permutation(const permutation &other) : n(other.n) {
+    Permutation(const Permutation &other) : n(other.n) {
         data = new int[n];
         for (int i = 0; i < n; i++) {
             data[i] = other.data[i];
@@ -25,67 +30,49 @@ public:
     }
 
     // Destructor
-    ~permutation() {
+    ~Permutation() {
         delete[] data;
     }
 
-    // Assignment operator
-    permutation &operator=(const permutation &other) {
-        if (this != &other) {
-            delete[] data;
-            n = other.n;
-            data = new int[n];
-            for (int i = 0; i < n; i++) {
-                data[i] = other.data[i];
-            }
+    // Apply permutation to itself
+    void apply(const Permutation &other) {
+        int *temp = new int[n];
+        for (int i = 0; i < n; i++) {
+            temp[i] = data[other.data[i]];
         }
-        return *this;
+        delete[] data;
+        data = temp;
     }
 
-    // Display as [a0 a1 a2 ...]
-    void display() const {
-        std::cout << "[";
-        for (int i = 0; i < n; i++) {
-            if (i > 0) std::cout << " ";
-            std::cout << data[i];
-        }
-        std::cout << "]";
+    // Get data array
+    int* get_data() const {
+        return data;
     }
 
-    // Get inverse permutation
-    permutation inverse() const {
-        permutation result(n);
-        for (int i = 0; i < n; i++) {
-            result.data[data[i]] = i;
-        }
-        return result;
-    }
-
-    // Composition: this * other (this after other)
-    permutation operator*(const permutation &other) const {
-        permutation result(n);
-        for (int i = 0; i < n; i++) {
-            result.data[i] = data[other.data[i]];
-        }
-        return result;
+    // Get size
+    int get_size() const {
+        return n;
     }
 };
 
-class cycle {
+class Cycle {
 public:
     int k;
     int *elements;
 
     // Constructor: creates cycle from given elements
-    cycle(int size, const int *elems) : k(size) {
+    Cycle(int *elems, int size) : k(size) {
         elements = new int[k];
         for (int i = 0; i < k; i++) {
             elements[i] = elems[i];
         }
     }
 
+    // Default constructor
+    Cycle() : k(0), elements(nullptr) {}
+
     // Copy constructor
-    cycle(const cycle &other) : k(other.k) {
+    Cycle(const Cycle &other) : k(other.k) {
         elements = new int[k];
         for (int i = 0; i < k; i++) {
             elements[i] = other.elements[i];
@@ -93,133 +80,75 @@ public:
     }
 
     // Destructor
-    ~cycle() {
+    ~Cycle() {
         delete[] elements;
     }
 
-    // Assignment operator
-    cycle &operator=(const cycle &other) {
-        if (this != &other) {
-            delete[] elements;
-            k = other.k;
-            elements = new int[k];
-            for (int i = 0; i < k; i++) {
-                elements[i] = other.elements[i];
-            }
-        }
-        return *this;
+    // Get data array
+    int* get_data() const {
+        return elements;
     }
 
-    // Display as {a0 a1 a2 ...}
-    void display() const {
-        std::cout << "{";
-        for (int i = 0; i < k; i++) {
-            if (i > 0) std::cout << " ";
-            std::cout << elements[i];
-        }
-        std::cout << "}";
-    }
-
-    // Convert cycle to permutation
-    permutation to_permutation() const {
-        // Find the max element to determine permutation size
-        int max_elem = 0;
-        for (int i = 0; i < k; i++) {
-            if (elements[i] > max_elem) max_elem = elements[i];
-        }
-        permutation result(max_elem + 1);
-
-        // Initialize as identity
-        for (int i = 0; i <= max_elem; i++) {
-            result.data[i] = i;
-        }
-
-        // Apply cycle: each element maps to the next in cycle
-        for (int i = 0; i < k; i++) {
-            result.data[elements[i]] = elements[(i + 1) % k];
-        }
-
-        return result;
+    // Get size
+    int get_size() const {
+        return k;
     }
 };
 
-class transposition {
+class Transposition {
 public:
     int a, b;
 
     // Constructor
-    transposition(int x, int y) : a(x), b(y) {}
+    Transposition(int x, int y) : a(x), b(y) {}
 
-    // Display as {a b}
-    void display() const {
-        std::cout << "{" << a << " " << b << "}";
-    }
+    // Default constructor
+    Transposition() : a(0), b(0) {}
 
-    // Convert transposition to permutation
-    permutation to_permutation() const {
-        int max_val = (a > b) ? a : b;
-        permutation result(max_val + 1);
-
-        // Initialize as identity
-        for (int i = 0; i <= max_val; i++) {
-            result.data[i] = i;
-        }
-
-        // Swap a and b
-        result.data[a] = b;
-        result.data[b] = a;
-
-        return result;
+    // Get elements
+    int* get_elements() const {
+        int *elems = new int[2];
+        elems[0] = a;
+        elems[1] = b;
+        return elems;
     }
 };
 
-// Function to apply permutation to array
-void apply(const permutation &p, int *arr, int size) {
-    int *temp = new int[size];
-
-    // Copy original array to temp
-    for (int i = 0; i < size; i++) {
-        temp[i] = arr[i];
+// Stream operators
+ostream& operator<<(ostream &os, const Permutation &p) {
+    os << "[";
+    for (int i = 0; i < p.n; i++) {
+        if (i > 0) os << " ";
+        os << p.data[i];
     }
-
-    // Apply permutation: new_arr[i] = old_arr[p.data[i]]
-    for (int i = 0; i < size && i < p.n; i++) {
-        arr[i] = temp[p.data[i]];
-    }
-
-    delete[] temp;
+    os << "]";
+    return os;
 }
 
-// Function to apply cycle to array
-void apply(const cycle &c, int *arr, int size) {
-    if (c.k == 0) return;
-
-    int *temp = new int[size];
-
-    // Copy original array to temp
-    for (int i = 0; i < size; i++) {
-        temp[i] = arr[i];
-    }
-
-    // Apply cycle
+ostream& operator<<(ostream &os, const Cycle &c) {
+    os << "{";
     for (int i = 0; i < c.k; i++) {
-        int current = c.elements[i];
-        int next = c.elements[(i + 1) % c.k];
-        if (current < size) {
-            arr[current] = temp[next];
-        }
+        if (i > 0) os << " ";
+        os << c.elements[i];
     }
-
-    delete[] temp;
+    os << "}";
+    return os;
 }
 
-// Function to apply transposition to array
-void apply(const transposition &t, int *arr, int size) {
-    if (t.a < size && t.b < size) {
-        int temp = arr[t.a];
-        arr[t.a] = arr[t.b];
-        arr[t.b] = temp;
+ostream& operator<<(ostream &os, const Transposition &t) {
+    os << "{" << t.a << " " << t.b << "}";
+    return os;
+}
+
+// Multiplication operator for permutations
+Permutation operator*(const Permutation &p1, const Permutation &p2) {
+    int *result = new int[p1.n];
+    for (int i = 0; i < p1.n; i++) {
+        result[i] = p1.data[p2.data[i]];
     }
+    Permutation result_perm(result, p1.n);
+    delete[] result;
+    return result_perm;
 }
 
 #endif
